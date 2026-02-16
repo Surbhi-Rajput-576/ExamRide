@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExamRide - NPTEL Bus Booking</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: #000;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 256px;
+            background: #18181b;
+            border-right: 1px solid #27272a;
+            position: fixed;
+            height: 100vh;
+            z-index: 50;
+            transition: transform 0.3s;
+        }
+
+        .sidebar.hidden {
+            transform: translateX(-100%);
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.5rem;
+            border-bottom: 1px solid #27272a;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+
+        .sidebar-nav {
+            padding: 1rem;
+        }
+
+        .nav-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.5rem;
+            background: transparent;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .nav-item:hover {
+            background: #27272a;
+            color: #fff;
+        }
+
+        .nav-item.active {
+            background: #fff;
+            color: #000;
+        }
+
+        .sidebar-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 1rem;
+            border-top: 1px solid #27272a;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 256px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: #18181b;
+            border-bottom: 1px solid #27272a;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .search-container {
+            flex: 1;
+            max-width: 48rem;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            background: #000;
+            border: 1px solid #27272a;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem 0.5rem 2.5rem;
+            color: #fff;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: #fff;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6b7280;
+        }
+
+        .navbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .notification-btn {
+            position: relative;
+            padding: 0.5rem;
+            background: transparent;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+        }
+
+        .notification-btn:hover {
+            color: #fff;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 0.25rem;
+            right: 0.25rem;
+            width: 0.5rem;
+            height: 0.5rem;
+            background: #fff;
+            border-radius: 50%;
+        }
+
+        .notification-dropdown {
+            position: absolute;
+            right: 0;
+            top: 3rem;
+            width: 320px;
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 0.75rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 100;
+        }
+
+        .notification-dropdown.show {
+            display: block;
+        }
+
+        .notification-header {
+            padding: 1rem;
+            border-bottom: 1px solid #27272a;
+            font-weight: bold;
+        }
+
+        .notification-list {
+            max-height: 384px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            padding: 1rem;
+            border-bottom: 1px solid #27272a;
+            cursor: pointer;
+        }
+
+        .notification-item:hover {
+            background: #27272a;
+        }
+
+        .notification-item.unread {
+            background: rgba(39, 39, 42, 0.5);
+        }
+
+        .notification-text {
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .notification-time {
+            font-size: 0.75rem;
+            color: #9ca3af;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* Content Area */
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+
+        .content-wrapper {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-title {
+            font-size: 2.25rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-subtitle {
+            color: #9ca3af;
+            font-size: 1rem;
+        }
+
+        /* Cards */
+        .card {
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover {
+            border-color: #fff;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            transition: border-color 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: #fff;
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            background: #fff;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-trend {
+            color: #4ade80;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .stat-label {
+            color: #9ca3af;
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: #fff;
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            background: #e5e5e5;
+        }
+
+        .btn-secondary {
+            background: #000;
+            color: #fff;
+            border: 1px solid #27272a;
+        }
+
+        .btn-secondary:hover {
+            border-color: #fff;
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        /* Progress Steps */
+        .progress-steps {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border: 2px solid #27272a;
+            background: transparent;
+            color: #6b7280;
+        }
+
+        .step-number.active {
+            background: #fff;
+            color: #000;
+            border-color: #fff;
+        }
+
+        .step-label {
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        .step-label.active {
+            color: #fff;
+        }
+
+        .step-desc {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .step-divider {
+            width: 40px;
+            height: 2px;
+            background: #27272a;
+            margin: 0 1rem;
+        }
+
+        /* Routes Grid */
+        .routes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .route-card {
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .route-card:hover {
+            border-color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .route-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .route-code {
+            color: #9ca3af;
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .route-code-value {
+            font-size: 1.125rem;
+            font-weight: bold;
+        }
+
+        .route-icon {
+            width: 40px;
+            height: 40px;
+            background: #000;
+            border: 1px solid #27272a;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .route-path {
+            margin-bottom: 1.5rem;
+        }
+
+        .route-point {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .route-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        .route-dot.end {
+            background: #6b7280;
+        }
+
+        .route-line {
+            width: 2px;
+            height: 32px;
+            background: #3f3f46;
+            margin-left: 5px;
+        }
+
+        .route-footer {
+            display: flex;
+            justify-content: space-between;
+            padding-top: 1rem;
+            border-top: 1px solid #27272a;
+            font-size: 0.875rem;
+            color: #9ca3af;
+        }
+
+        /* Bus List */
+        .bus-card {
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .bus-card:hover {
+            border-color: #fff;
+        }
+
+        .bus-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .bus-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .bus-icon {
+            width: 56px;
+            height: 56px;
+            background: #fff;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .bus-details h3 {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+
+        .bus-type {
+            color: #9ca3af;
+            margin-bottom: 0.25rem;
+        }
+
+        .bus-rating {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.875rem;
+        }
+
+        .bus-amenities {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .amenity-tag {
+            font-size: 0.75rem;
+            background: #000;
+            border: 1px solid #27272a;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            color: #9ca3af;
+        }
+
+        .bus-meta {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .bus-meta-item {
+            text-align: center;
+        }
+
+        .meta-label {
+            color: #9ca3af;
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .meta-value {
+            font-weight: bold;
+            font-size: 1.125rem;
+        }
+
+        .bus-price {
+            background: #000;
+            border: 1px solid #27272a;
+            border-radius: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            text-align: center;
+        }
+
+        .price-amount {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+
+        /* Seat Counter */
+        .seat-counter {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .seat-btn {
+            width: 32px;
+            height: 32px;
+            background: #000;
+            border: 1px solid #27272a;
+            border-radius: 0.5rem;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .seat-btn:hover {
+            border-color: #fff;
+        }
+
+        .seat-count {
+            font-weight: bold;
+            font-size: 1.25rem;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        /* Filter Buttons */
+        .filter-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            background: #18181b;
+            color: #9ca3af;
+            border: 1px solid #27272a;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            border-color: #fff;
+        }
+
+        .filter-btn.active {
+            background: #fff;
+            color: #000;
+            border-color: #fff;
+        }
+
+        /* Form Groups */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            color: #9ca3af;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-input {
+            width: 100%;
+            background: #000;
+            border: 1px solid #27272a;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+            color: #fff;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: #fff;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        /* Booking List */
+        .booking-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .booking-card {
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            transition: border-color 0.2s;
+        }
+
+        .booking-card:hover {
+            border-color: #fff;
+        }
+
+        .booking-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .booking-id {
+            font-size: 1.125rem;
+            font-weight: bold;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-confirmed {
+            background: rgba(74, 222, 128, 0.2);
+            color: #4ade80;
+        }
+
+        .status-completed {
+            background: rgba(156, 163, 175, 0.2);
+            color: #9ca3af;
+        }
+
+        .booking-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .detail-item {
+            color: #9ca3af;
+            font-size: 0.875rem;
+        }
+
+        .detail-value {
+            color: #fff;
+            font-weight: 500;
+        }
+
+        /* Profile */
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 1.5rem;
+        }
+
+        .profile-avatar {
+            width: 96px;
+            height: 96px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+        }
+
+        .profile-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 0.25rem;
+        }
+
+        .profile-role {
+            text-align: center;
+            color: #9ca3af;
+            margin-bottom: 1rem;
+        }
+
+        /* Settings */
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .toggle-switch {
+            width: 48px;
+            height: 24px;
+            background: #3f3f46;
+            border-radius: 9999px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .toggle-switch.active {
+            background: #fff;
+        }
+
+        .toggle-slider {
+            width: 20px;
+            height: 20px;
+            background: #9ca3af;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            background: #000;
+            transform: translateX(24px);
+        }
+
+        /* Hidden */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Mobile Menu */
+        .mobile-menu-btn {
+            display: none;
+            background: transparent;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 40;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .progress-steps {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .step-divider {
+                display: none;
+            }
+
+            .profile-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .bus-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .content-area {
+                padding: 1rem;
+            }
+
+            .page-title {
+                font-size: 1.75rem;
+            }
+
+            .routes-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* SVG Icons */
+        .icon {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .icon-lg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .icon-xl {
+            width: 32px;
+            height: 32px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <svg class="icon-lg" viewBox="0 0 24 24">
+                        <path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+                        <circle cx="7" cy="13" r="1.5"/>
+                        <circle cx="17" cy="13" r="1.5"/>
+                    </svg>
+                    <span class="logo-text">ExamRide</span>
+                </div>
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <nav class="sidebar-nav" id="sidebarNav">
+                <!-- Navigation items will be generated by JS -->
+            </nav>
+            <div class="sidebar-footer">
+                <button class="nav-item" onclick="logout()">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Navbar -->
+            <div class="navbar">
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <line x1="3" y1="12" x2="21" y2="12"/>
+                        <line x1="3" y1="6" x2="21" y2="6"/>
+                        <line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
+                </button>
+                <div class="search-container">
+                    <svg class="icon search-icon" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path d="m21 21-4.35-4.35"/>
+                    </svg>
+                    <input type="text" class="search-input" placeholder="Search routes, buses..." id="searchInput">
+                </div>
+                <div class="navbar-actions">
+                    <div style="position: relative;">
+                        <button class="notification-btn" onclick="toggleNotifications()">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                            </svg>
+                            <span class="notification-badge" id="notificationBadge"></span>
+                        </button>
+                        <div class="notification-dropdown" id="notificationDropdown">
+                            <div class="notification-header">Notifications</div>
+                            <div class="notification-list" id="notificationList">
+                                <!-- Notifications will be generated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                    <button class="user-avatar" onclick="navigateTo('profile')">
+                        <svg class="icon-lg" viewBox="0 0 24 24" stroke="#000">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <div class="content-wrapper" id="contentWrapper">
+                    <!-- Content will be generated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay for mobile -->
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <script>
+        // State Management
+        const state = {
+            currentPage: 'dashboard',
+            step: 1,
+            selectedRoute: null,
+            selectedBus: null,
+            seats: 1,
+            bookingComplete: false,
+            searchQuery: '',
+            filterType: 'all',
+            showNotifications: false,
+            userProfile: {
+                name: 'Rahul Sharma',
+                email: 'rahul.sharma@example.com',
+                phone: '+91 98765 43210',
+                totalBookings: 24,
+                memberSince: 'Jan 2024'
+            },
+            notifications: [
+                { id: 1, text: 'Your booking for today at 7:00 AM is confirmed', time: '2h ago', read: false },
+                { id: 2, text: 'New route available: Dadar to IIT Bombay', time: '5h ago', read: false },
+                { id: 3, text: 'Special discount: 20% off on weekend bookings', time: '1d ago', read: true },
+            ],
+            myBookings: [
+                { id: 'EX1234', route: 'Mumbai Central → IIT Bombay', bus: 'Express Scholar', date: '2024-10-20', time: '07:00 AM', status: 'Confirmed', seats: 2, price: 100 },
+                { id: 'EX1235', route: 'Andheri Station → IIT Bombay', bus: 'Morning Rider', date: '2024-10-18', time: '07:30 AM', status: 'Completed', seats: 1, price: 40 },
+                { id: 'EX1236', route: 'Bandra Terminus → IIT Bombay', bus: 'Early Bird', date: '2024-10-15', time: '06:30 AM', status: 'Completed', seats: 1, price: 55 },
+            ]
+        };
+
+        const routes = [
+            { id: 1, from: 'Mumbai Central', to: 'IIT Bombay', distance: '18 km', time: '45 min', code: 'MB-IIT', popular: true },
+            { id: 2, from: 'Andheri Station', to: 'IIT Bombay', distance: '12 km', time: '30 min', code: 'AN-IIT', popular: true },
+            { id: 3, from: 'Bandra Terminus', to: 'IIT Bombay', distance: '15 km', time: '35 min', code: 'BT-IIT', popular: false },
+            { id: 4, from: 'Dadar Central', to: 'IIT Bombay', distance: '16 km', time: '40 min', code: 'DC-IIT', popular: false },
+            { id: 5, from: 'Churchgate', to: 'IIT Bombay', distance: '20 km', time: '50 min', code: 'CG-IIT', popular: false },
+            { id: 6, from: 'Borivali', to: 'IIT Bombay', distance: '25 km', time: '60 min', code: 'BV-IIT', popular: false },
+        ];
+
+        const buses = [
+            { id: 1, name: 'Express Scholar', time: '07:00 AM', seats: 45, price: 50, type: 'AC Deluxe', rating: 4.8, amenities: ['WiFi', 'USB Charging', 'Water'] },
+            { id: 2, name: 'Morning Rider', time: '07:30 AM', seats: 38, price: 40, type: 'AC Standard', rating: 4.5, amenities: ['USB Charging', 'Water'] },
+            { id: 3, name: 'Early Bird', time: '06:30 AM', seats: 42, price: 55, type: 'AC Deluxe', rating: 4.9, amenities: ['WiFi', 'USB Charging', 'Water', 'Snacks'] },
+            { id: 4, name: 'Swift Transit', time: '08:00 AM', seats: 40, price: 45, type: 'AC Standard', rating: 4.6, amenities: ['WiFi', 'Water'] },
+            { id: 5, name: 'Premium Express', time: '06:00 AM', seats: 35, price: 65, type: 'AC Luxury', rating: 4.9, amenities: ['WiFi', 'USB Charging', 'Water', 'Snacks', 'Newspaper'] },
+        ];
+
+        const menuItems = [
+            { icon: 'home', label: 'Dashboard', page: 'dashboard' },
+            { icon: 'book', label: 'Book Ride', page: 'book' },
+            { icon: 'calendar', label: 'My Bookings', page: 'bookings' },
+            { icon: 'user', label: 'Profile', page: 'profile' },
+            { icon: 'settings', label: 'Settings', page: 'settings' },
+        ];
+
+        // Initialize App
+        function init() {
+            renderSidebar();
+            renderNotifications();
+            renderContent();
+        }
+
+        // Render Sidebar
+        function renderSidebar() {
+            const nav = document.getElementById('sidebarNav');
+            nav.innerHTML = menuItems.map(item => `
+                <button class="nav-item ${state.currentPage === item.page ? 'active' : ''}" onclick="navigateTo('${item.page}')">
+                    ${getIconSVG(item.icon)}
+                    <span>${item.label}</span>
+                </button>
+            `).join('');
+        }
+
+        // Navigation
+        function navigateTo(page) {
+            state.currentPage = page;
+            state.showNotifications = false;
+            document.getElementById('notificationDropdown').classList.remove('show');
+            
+            if (page === 'book') {
+                state.bookingComplete = false;
+                state.step = 1;
+                state.selectedRoute = null;
+                state.selectedBus = null;
+                state.seats = 1;
+            }
+            
+            renderSidebar();
+            renderContent();
+            
+            // Close sidebar on mobile
+            if (window.innerWidth < 1024) {
+                toggleSidebar();
+            }
+        }
+
+        // Toggle Sidebar
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.toggle('show');
+            overlay.classList.toggle('show');
+        }
+
+        // Toggle Notifications
+        function toggleNotifications() {
+            state.showNotifications = !state.showNotifications;
+            const dropdown = document.getElementById('notificationDropdown');
+            if (state.showNotifications) {
+                dropdown.classList.add('show');
+            } else {
+                dropdown.classList.remove('show');
+            }
+        }
+
+        // Render Notifications
+        function renderNotifications() {
+            const list = document.getElementById('notificationList');
+            const badge = document.getElementById('notificationBadge');
+            
+            const unreadCount = state.notifications.filter(n => !n.read).length;
+            badge.style.display = unreadCount > 0 ? 'block' : 'none';
+            
+            list.innerHTML = state.notifications.map(notif => `
+                <div class="notification-item ${!notif.read ? 'unread' : ''}" onclick="markAsRead(${notif.id})">
+                    <p class="notification-text">${notif.text}</p>
+                    <p class="notification-time">${notif.time}</p>
+                </div>
+            `).join('');
+        }
+
+        // Mark notification as read
+        function markAsRead(id) {
+            const notif = state.notifications.find(n => n.id === id);
+            if (notif) {
+                notif.read = true;
+                renderNotifications();
+            }
+        }
+
+        // Render Content
+        function renderContent() {
+            const wrapper = document.getElementById('contentWrapper');
+            
+            switch(state.currentPage) {
+                case 'dashboard':
+                    wrapper.innerHTML = renderDashboard();
+                    break;
+                case 'book':
+                    if (state.bookingComplete) {
+                        wrapper.innerHTML = renderBookingSuccess();
+                    } else {
+                        wrapper.innerHTML = renderBookingFlow();
+                    }
+                    break;
+                case 'bookings':
+                    wrapper.innerHTML = renderMyBookings();
+                    break;
+                case 'profile':
+                    wrapper.innerHTML = renderProfile();
+                    break;
+                case 'settings':
+                    wrapper.innerHTML = renderSettings();
+                    break;
+            }
+        }
+
+        // Dashboard Page
+        function renderDashboard() {
+            return `
+                <div class="page-header">
+                    <h1 class="page-title">Welcome back, ${state.userProfile.name.split(' ')[0]}! 👋</h1>
+                    <p class="page-subtitle">Here's your booking overview and account summary</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon">
+                                ${getIconSVG('ticket', '#000')}
+                            </div>
+                            <span class="stat-trend">+12%</span>
+                        </div>
+                        <p class="stat-label">Total Bookings</p>
+                        <p class="stat-value">${state.userProfile.totalBookings}</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon">
+                                ${getIconSVG('award', '#000')}
+                            </div>
+                            <span class="stat-trend">+8%</span>
+                        </div>
+                        <p class="stat-label">Reward Points</p>
+                        <p class="stat-value">1,250</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon">
+                                ${getIconSVG('trending-up', '#000')}
+                            </div>
+                            <span class="stat-trend">+15%</span>
+                        </div>
+                        <p class="stat-label">Money Saved</p>
+                        <p class="stat-value">₹580</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon">
+                                ${getIconSVG('shield', '#000')}
+                            </div>
+                        </div>
+                        <p class="stat-label">Member Since</p>
+                        <p class="stat-value">${state.userProfile.memberSince}</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">Quick Actions</h2>
+                    <div class="quick-actions">
+                        <button class="btn btn-primary" onclick="navigateTo('book')">
+                            ${getIconSVG('book')}
+                            Book New Ride
+                        </button>
+                        <button class="btn btn-secondary" onclick="navigateTo('bookings')">
+                            ${getIconSVG('history')}
+                            View Bookings
+                        </button>
+                        <button class="btn btn-secondary" onclick="navigateTo('profile')">
+                            ${getIconSVG('user')}
+                            Edit Profile
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">Recent Bookings</h2>
+                    <div class="booking-list">
+                        ${state.myBookings.slice(0, 3).map(booking => `
+                            <div class="booking-card">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div style="display: flex; align-items: center; gap: 1rem;">
+                                        <div style="width: 40px; height: 40px; background: #27272a; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;">
+                                            ${getIconSVG('bus')}
+                                        </div>
+                                        <div>
+                                            <p style="font-weight: 500; margin-bottom: 0.25rem;">${booking.route}</p>
+                                            <p style="color: #9ca3af; font-size: 0.875rem;">${booking.date} at ${booking.time}</p>
+                                        </div>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <p class="status-badge ${booking.status === 'Confirmed' ? 'status-confirmed' : 'status-completed'}">${booking.status}</p>
+                                        <p style="font-weight: bold; margin-top: 0.25rem;">₹${booking.price}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Booking Flow
+        function renderBookingFlow() {
+            return `
+                <div class="page-header">
+                    <h1 class="page-title">Book Your Ride</h1>
+                    <p class="page-subtitle">Select your preferred route and bus for NPTEL examination</p>
+                </div>
+
+                <div class="card">
+                    <div class="progress-steps">
+                        <div class="step">
+                            <div class="step-number ${state.step >= 1 ? 'active' : ''}">1</div>
+                            <div>
+                                <p class="step-label ${state.step >= 1 ? 'active' : ''}">Select Route</p>
+                                <p class="step-desc">Choose your destination</p>
+                            </div>
+                        </div>
+                        <div class="step-divider"></div>
+                        <div class="step">
+                            <div class="step-number ${state.step >= 2 ? 'active' : ''}">2</div>
+                            <div>
+                                <p class="step-label ${state.step >= 2 ? 'active' : ''}">Choose Bus</p>
+                                <p class="step-desc">Pick your timing</p>
+                            </div>
+                        </div>
+                        <div class="step-divider"></div>
+                        <div class="step">
+                            <div class="step-number ${state.step >= 3 ? 'active' : ''}">3</div>
+                            <div>
+                                <p class="step-label ${state.step >= 3 ? 'active' : ''}">Confirm</p>
+                                <p class="step-desc">Review & book</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                ${state.step === 1 ? renderRouteSelection() : ''}
+                ${state.step === 2 ? renderBusSelection() : ''}
+                ${state.step === 3 ? renderConfirmation() : ''}
+            `;
+        }
+
+        // Route Selection
+        function renderRouteSelection() {
+            const filteredRoutes = routes.filter(route => {
+                const matchesSearch = route.from.toLowerCase().includes(state.searchQuery.toLowerCase()) || 
+                                     route.to.toLowerCase().includes(state.searchQuery.toLowerCase()) ||
+                                     route.code.toLowerCase().includes(state.searchQuery.toLowerCase());
+                const matchesFilter = state.filterType === 'all' || (state.filterType === 'popular' && route.popular);
+                return matchesSearch && matchesFilter;
+            });
+
+            return `
+                <div class="filter-group">
+                    <button class="filter-btn ${state.filterType === 'all' ? 'active' : ''}" onclick="setFilter('all')">All Routes</button>
+                    <button class="filter-btn ${state.filterType === 'popular' ? 'active' : ''}" onclick="setFilter('popular')">Popular</button>
+                </div>
+                <div class="routes-grid">
+                    ${filteredRoutes.map(route => `
+                        <div class="route-card" onclick="selectRoute(${route.id})">
+                            <div class="route-header">
+                                <div>
+                                    <p class="route-code">Route Code</p>
+                                    <p class="route-code-value">${route.code}</p>
+                                    ${route.popular ? '<span style="display: inline-block; margin-top: 0.5rem; padding: 0.25rem 0.5rem; background: rgba(255,255,255,0.1); color: #fff; font-size: 0.75rem; border-radius: 0.25rem;">Popular</span>' : ''}
+                                </div>
+                                <div class="route-icon">
+                                    ${getIconSVG('map-pin')}
+                                </div>
+                            </div>
+                            <div class="route-path">
+                                <div class="route-point">
+                                    <div class="route-dot"></div>
+                                    <span>${route.from}</span>
+                                </div>
+                                <div class="route-line"></div>
+                                <div class="route-point">
+                                    <div class="route-dot end"></div>
+                                    <span>${route.to}</span>
+                                </div>
+                            </div>
+                            <div class="route-footer">
+                                <span>📍 ${route.distance}</span>
+                                <span>⏱️ ${route.time}</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Bus Selection
+        function renderBusSelection() {
+            const filteredBuses = buses.filter(bus => 
+                state.filterType === 'all' || 
+                (state.filterType === 'deluxe' && bus.type.includes('Deluxe')) ||
+                (state.filterType === 'luxury' && bus.type.includes('Luxury'))
+            );
+
+            return `
+                <button class="btn btn-secondary" onclick="state.step = 1; renderContent();" style="margin-bottom: 1rem;">
+                    ← Back to Routes
+                </button>
+                <div class="filter-group">
+                    <button class="filter-btn ${state.filterType === 'all' ? 'active' : ''}" onclick="setFilter('all')">All Buses</button>
+                    <button class="filter-btn ${state.filterType === 'deluxe' ? 'active' : ''}" onclick="setFilter('deluxe')">Deluxe</button>
+                    <button class="filter-btn ${state.filterType === 'luxury' ? 'active' : ''}" onclick="setFilter('luxury')">Luxury</button>
+                </div>
+                ${filteredBuses.map(bus => `
+                    <div class="bus-card" onclick="selectBus(${bus.id})">
+                        <div class="bus-content">
+                            <div class="bus-info">
+                                <div class="bus-icon">
+                                    ${getIconSVG('bus', '#000')}
+                                </div>
+                                <div class="bus-details">
+                                    <h3>${bus.name}</h3>
+                                    <p class="bus-type">${bus.type}</p>
+                                    <div class="bus-rating">
+                                        <span>★</span>
+                                        <span>${bus.rating}</span>
+                                    </div>
+                                    <div class="bus-amenities">
+                                        ${bus.amenities.map(a => `<span class="amenity-tag">${a}</span>`).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bus-meta">
+                                <div class="bus-meta-item">
+                                    <p class="meta-label">Departure</p>
+                                    <p class="meta-value">${bus.time}</p>
+                                </div>
+                                <div class="bus-meta-item">
+                                    <p class="meta-label">Available</p>
+                                    <p class="meta-value">${bus.seats}</p>
+                                </div>
+                                <div class="bus-price">
+                                    <p class="price-amount">₹${bus.price}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+        }
+
+        // Confirmation
+        function renderConfirmation() {
+            return `
+                <button class="btn btn-secondary" onclick="state.step = 2; renderContent();" style="margin-bottom: 1.5rem;">
+                    ← Back to Buses
+                </button>
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+                    <div class="card">
+                        <h2 class="card-title">Booking Details</h2>
+                        <div style="display: flex; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid #27272a; margin-bottom: 1rem;">
+                            <span style="color: #9ca3af;">Route</span>
+                            <span>${state.selectedRoute.from} → ${state.selectedRoute.to}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid #27272a; margin-bottom: 1rem;">
+                            <span style="color: #9ca3af;">Bus</span>
+                            <span>${state.selectedBus.name}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid #27272a; margin-bottom: 1rem;">
+                            <span style="color: #9ca3af;">Type</span>
+                            <span>${state.selectedBus.type}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid #27272a; margin-bottom: 1rem;">
+                            <span style="color: #9ca3af;">Departure</span>
+                            <span>${state.selectedBus.time}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid #27272a;">
+                            <span style="color: #9ca3af;">Number of Seats</span>
+                            <div class="seat-counter">
+                                <button class="seat-btn" onclick="changeSeats(-1)">-</button>
+                                <span class="seat-count">${state.seats}</span>
+                                <button class="seat-btn" onclick="changeSeats(1)">+</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 style="font-size: 1.25rem; font-weight: bold; margin-bottom: 1.5rem;">Price Summary</h3>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                            <span style="color: #9ca3af;">Base Fare</span>
+                            <span>₹${state.selectedBus.price}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 1.5rem;">
+                            <span style="color: #9ca3af;">Seats × ${state.seats}</span>
+                            <span>₹${state.selectedBus.price * state.seats}</span>
+                        </div>
+                        <div style="height: 1px; background: #27272a; margin-bottom: 1.5rem;"></div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 1.5rem;">
+                            <span style="font-weight: bold; font-size: 1.125rem;">Total</span>
+                            <span style="font-weight: bold; font-size: 1.5rem;">₹${state.selectedBus.price * state.seats}</span>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%;" onclick="confirmBooking()">
+                            Confirm Booking
+                            <svg class="icon" viewBox="0 0 24 24" stroke="#000">
+                                <line x1="5" y1="12" x2="19" y2="12"/>
+                                <polyline points="12 5 19 12 12 19"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Booking Success
+        function renderBookingSuccess() {
+            const booking = state.myBookings[0];
+            return `
+                <div style="max-width: 56rem; margin: 0 auto;">
+                    <div class="card">
+                        <div style="text-align: center; margin-bottom: 2rem;">
+                            <div style="width: 80px; height: 80px; background: #fff; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+                                <svg class="icon-xl" viewBox="0 0 24 24" stroke="#000">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                    <polyline points="22 4 12 14.01 9 11.01"/>
+                                </svg>
+                            </div>
+                            <h1 style="font-size: 2.25rem; font-weight: bold; margin-bottom: 0.5rem;">Booking Confirmed</h1>
+                            <p style="color: #9ca3af;">Your seat has been successfully reserved</p>
+                        </div>
+
+                        <div style="background: #000; border: 1px solid #27272a; border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+                            <div style="display: flex; justify-content: space-between; padding-bottom: 1.5rem; border-bottom: 1px solid #27272a; margin-bottom: 1.5rem;">
+                                <div>
+                                    <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.25rem;">Booking ID</p>
+                                    <p style="font-size: 1.5rem; font-weight: bold; font-family: monospace;">${booking.id}</p>
+                                </div>
+                                <div style="text-align: right;">
+                                    <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.25rem;">Date</p>
+                                    <p style="font-weight: 500;">${booking.date}</p>
+                                </div>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+                                <div>
+                                    <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.25rem;">From</p>
+                                    <p style="font-weight: 500;">${state.selectedRoute.from}</p>
+                                </div>
+                                <div>
+                                    <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.25rem;">To</p>
+                                    <p style="font-weight: 500;">${state.selectedRoute.to}</p>
+                                </div>
+                                <div>
+                                    <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.25rem;">Bus</p>
+                                    <p style="font-weight: 500;">${state.selectedBus.name}</p>
+                                </div>
+                                <div>
+                                    <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.25rem;">Departure</p>
+                                    <p style="font-weight: 500;">${state.selectedBus.time}</p>
+                                </div>
+                                <div>
+                                    <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.25rem;">Seats</p>
+                                    <p style="font-weight: 500;">${state.seats} Seat(s)</p>
+                                </div>
+                                <div>
+                                    <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.25rem;">Type</p>
+                                    <p style="font-weight: 500;">${state.selectedBus.type}</p>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; justify-content: space-between; padding-top: 1.5rem; border-top: 1px solid #27272a;">
+                                <span style="color: #9ca3af; font-size: 1.125rem;">Total Amount</span>
+                                <span style="font-size: 1.875rem; font-weight: bold;">₹${booking.price}</span>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <button class="btn btn-primary" onclick="downloadTicket()">
+                                <svg class="icon" viewBox="0 0 24 24" stroke="#000">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="7 10 12 15 17 10"/>
+                                    <line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                                Download Ticket
+                            </button>
+                            <button class="btn btn-secondary" onclick="state.bookingComplete = false; state.step = 1; renderContent();">
+                                Book Another Ride
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // My Bookings Page
+        function renderMyBookings() {
+            return `
+                <div class="page-header">
+                    <h1 class="page-title">My Bookings</h1>
+                    <p class="page-subtitle">View and manage all your bus bookings</p>
+                </div>
+
+                ${state.myBookings.map(booking => `
+                    <div class="booking-card">
+                        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem;">
+                            <div style="flex: 1; min-width: 300px;">
+                                <div class="booking-header">
+                                    <span class="booking-id">#${booking.id}</span>
+                                    <span class="status-badge ${booking.status === 'Confirmed' ? 'status-confirmed' : 'status-completed'}">${booking.status}</span>
+                                </div>
+                                <div class="booking-details">
+                                    <div class="detail-item">
+                                        <p style="margin-bottom: 0.25rem;">Route</p>
+                                        <p class="detail-value">${booking.route}</p>
+                                    </div>
+                                    <div class="detail-item">
+                                        <p style="margin-bottom: 0.25rem;">Bus</p>
+                                        <p class="detail-value">${booking.bus}</p>
+                                    </div>
+                                    <div class="detail-item">
+                                        <p style="margin-bottom: 0.25rem;">Date & Time</p>
+                                        <p class="detail-value">${booking.date}</p>
+                                        <p style="font-size: 0.875rem;">${booking.time}</p>
+                                    </div>
+                                    <div class="detail-item">
+                                        <p style="margin-bottom: 0.25rem;">Seats</p>
+                                        <p class="detail-value">${booking.seats} Seat(s)</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 1rem;">
+                                <p style="font-size: 1.5rem; font-weight: bold;">₹${booking.price}</p>
+                                <button class="btn btn-primary" onclick="downloadTicket()">
+                                    <svg class="icon" viewBox="0 0 24 24" stroke="#000">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                        <polyline points="7 10 12 15 17 10"/>
+                                        <line x1="12" y1="15" x2="12" y2="3"/>
+                                    </svg>
+                                    Download
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+        }
+
+        // Profile Page
+        function renderProfile() {
+            return `
+                <div class="page-header">
+                    <h1 class="page-title">My Profile</h1>
+                    <p class="page-subtitle">Manage your account information and preferences</p>
+                </div>
+
+                <div class="profile-grid">
+                    <div class="card" style="text-align: center;">
+                        <div class="profile-avatar">
+                            ${getIconSVG('user', '#000', 'icon-xl')}
+                        </div>
+                        <h2 class="profile-name">${state.userProfile.name}</h2>
+                        <p class="profile-role">Premium Member</p>
+                        <button class="btn btn-primary" style="width: 100%;">Change Photo</button>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        <div class="card">
+                            <h3 style="font-size: 1.25rem; font-weight: bold; margin-bottom: 1rem;">Personal Information</h3>
+                            <div class="form-group">
+                                <label class="form-label">Full Name</label>
+                                <input type="text" class="form-input" value="${state.userProfile.name}" onchange="updateProfile('name', this.value)">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Email Address</label>
+                                <input type="email" class="form-input" value="${state.userProfile.email}" onchange="updateProfile('email', this.value)">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Phone Number</label>
+                                <input type="tel" class="form-input" value="${state.userProfile.phone}" onchange="updateProfile('phone', this.value)">
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3 style="font-size: 1.25rem; font-weight: bold; margin-bottom: 1rem;">Account Statistics</h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                <div style="background: #000; border: 1px solid #27272a; border-radius: 0.5rem; padding: 1rem;">
+                                    <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.25rem;">Total Bookings</p>
+                                    <p style="font-size: 1.5rem; font-weight: bold;">${state.userProfile.totalBookings}</p>
+                                </div>
+                                <div style="background: #000; border: 1px solid #27272a; border-radius: 0.5rem; padding: 1rem;">
+                                    <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.25rem;">Member Since</p>
+                                    <p style="font-size: 1.5rem; font-weight: bold;">${state.userProfile.memberSince}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Settings Page
+        function renderSettings() {
+            return `
+                <div class="page-header">
+                    <h1 class="page-title">Settings</h1>
+                    <p class="page-subtitle">Manage your preferences and account settings</p>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Notifications</h3>
+                    <div class="setting-item">
+                        <div>
+                            <p style="font-weight: 500; margin-bottom: 0.25rem;">Email Notifications</p>
+                            <p style="color: #9ca3af; font-size: 0.875rem;">Receive booking confirmations via email</p>
+                        </div>
+                        <div class="toggle-switch active" onclick="toggleSetting(this)">
+                            <div class="toggle-slider"></div>
+                        </div>
+                    </div>
+                    <div class="setting-item">
+                        <div>
+                            <p style="font-weight: 500; margin-bottom: 0.25rem;">SMS Alerts</p>
+                            <p style="color: #9ca3af; font-size: 0.875rem;">Get booking updates via SMS</p>
+                        </div>
+                        <div class="toggle-switch" onclick="toggleSetting(this)">
+                            <div class="toggle-slider"></div>
+                        </div>
+                    </div>
+                    <div class="setting-item">
+                        <div>
+                            <p style="font-weight: 500; margin-bottom: 0.25rem;">Promotional Offers</p>
+                            <p style="color: #9ca3af; font-size: 0.875rem;">Receive special deals and discounts</p>
+                        </div>
+                        <div class="toggle-switch active" onclick="toggleSetting(this)">
+                            <div class="toggle-slider"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Privacy & Security</h3>
+                    <button class="btn btn-secondary" style="width: 100%; margin-bottom: 0.75rem;">Change Password</button>
+                    <button class="btn btn-secondary" style="width: 100%; margin-bottom: 0.75rem;">Two-Factor Authentication</button>
+                    <button class="btn btn-secondary" style="width: 100%;">Privacy Settings</button>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Danger Zone</h3>
+                    <button class="btn btn-danger" style="width: 100%;" onclick="deleteAccount()">Delete Account</button>
+                </div>
+            `;
+        }
+
+        // Helper Functions
+        function selectRoute(id) {
+            state.selectedRoute = routes.find(r => r.id === id);
+            state.step = 2;
+            state.filterType = 'all';
+            renderContent();
+        }
+
+        function selectBus(id) {
+            state.selectedBus = buses.find(b => b.id === id);
+            state.step = 3;
+            renderContent();
+        }
+
+        function changeSeats(delta) {
+            state.seats = Math.max(1, Math.min(4, state.seats + delta));
+            renderContent();
+        }
+
+        function confirmBooking() {
+            const newBooking = {
+                id: `EX${Math.floor(Math.random() * 10000)}`,
+                route: `${state.selectedRoute.from} → ${state.selectedRoute.to}`,
+                bus: state.selectedBus.name,
+                date: new Date().toISOString().split('T')[0],
+                time: state.selectedBus.time,
+                status: 'Confirmed',
+                seats: state.seats,
+                price: state.selectedBus.price * state.seats
+            };
+            state.myBookings.unshift(newBooking);
+            state.userProfile.totalBookings++;
+            state.bookingComplete = true;
+            renderContent();
+        }
+
+        function setFilter(type) {
+            state.filterType = type;
+            renderContent();
+        }
+
+        function downloadTicket() {
+            alert('Ticket downloaded successfully! Check your downloads folder.');
+        }
+
+        function updateProfile(field, value) {
+            state.userProfile[field] = value;
+        }
+
+        function saveProfile() {
+            alert('Profile updated successfully!');
+        }
+
+        function toggleSetting(element) {
+            element.classList.toggle('active');
+        }
+
+        function deleteAccount() {
+            if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+                alert('Account deletion initiated. You will receive a confirmation email.');
+            }
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                alert('Logged out successfully!');
+                location.reload();
+            }
+        }
+
+        // Icon SVG Generator
+        function getIconSVG(name, stroke = 'currentColor', className = 'icon') {
+            const icons = {
+                'home': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+                'book': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+                'calendar': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+                'user': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+                'settings': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m5.196-15.804 4.243 4.243M7.757 14.343l-4.243 4.243M1 12h6m6 0h6m-.804-5.196 4.243-4.243M14.343 16.243l4.243 4.243"/></svg>',
+                'bus': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><circle cx="7" cy="13" r="1.5"/><circle cx="17" cy="13" r="1.5"/></svg>',
+                'map-pin': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+                'ticket': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>',
+                'award': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+                'trending-up': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
+                'shield': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+                'history': '<svg class="' + className + '" viewBox="0 0 24 24" stroke="' + stroke + '"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>'
+            };
+            return icons[name] || '';
+        }
+
+        // Search functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', function(e) {
+                    state.searchQuery = e.target.value;
+                    if (state.currentPage === 'book' && state.step === 1) {
+                        renderContent();
+                    }
+                });
+            }
+        });
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
